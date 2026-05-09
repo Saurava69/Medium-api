@@ -11,11 +11,18 @@ import (
 	"github.com/saurav/medium-api/internal/handler"
 	"github.com/saurav/medium-api/internal/middleware"
 	"github.com/saurav/medium-api/internal/service"
+	"github.com/saurav/medium-api/internal/store"
 	"github.com/saurav/medium-api/pkg/httpclient"
 )
 
 func main() {
 	cfg := config.Load()
+
+	keyStore, err := store.NewKeyStore(cfg.DBPath)
+	if err != nil {
+		log.Fatalf("Failed to initialize key store: %v", err)
+	}
+	defer keyStore.Close()
 
 	httpClient := httpclient.New(cfg.HTTPTimeout)
 	articleCache := cache.New(cfg.CacheTTL, cfg.CacheMaxSize)
@@ -30,8 +37,19 @@ func main() {
 		c.JSON(http.StatusOK, gin.H{"status": "ok"})
 	})
 
+	// Admin endpoints (protected by admin token)
+	admin := r.Group("/admin")
+	admin.Use(middleware.AdminAuth(cfg.AdminToken))
+	{
+		admin.POST("/keys", handler.CreateKey(keyStore))
+		admin.GET("/keys", handler.ListKeys(keyStore))
+		admin.PUT("/keys/:id/revoke", handler.RevokeKey(keyStore))
+		admin.DELETE("/keys/:id", handler.DeleteKey(keyStore))
+	}
+
+	// API endpoints (protected by API key)
 	api := r.Group("/api")
-	api.Use(middleware.Auth(cfg.APIKeys))
+	api.Use(middleware.Auth(keyStore))
 	{
 		api.GET("/article/:id", handler.GetArticle(svc))
 		api.GET("/user/:username/articles", handler.GetUserArticles(svc))

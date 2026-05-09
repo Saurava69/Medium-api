@@ -4,32 +4,33 @@ import (
 	"log"
 	"os"
 	"strconv"
-	"strings"
 	"time"
 )
 
 type Config struct {
-	Port              string
-	APIKeys           []string
+	Port               string
+	AdminToken         string
 	RateLimitPerMinute int
-	CacheTTL          time.Duration
-	CacheMaxSize      int
-	HTTPTimeout       time.Duration
+	CacheTTL           time.Duration
+	CacheMaxSize       int
+	HTTPTimeout        time.Duration
+	DBPath             string
 }
 
 func Load() *Config {
-	keys := getEnv("API_KEYS", "")
-	if keys == "" {
-		log.Fatal("API_KEYS environment variable is required")
+	adminToken := getEnv("ADMIN_TOKEN", "")
+	if adminToken == "" {
+		log.Fatal("ADMIN_TOKEN environment variable is required")
 	}
 
 	return &Config{
-		Port:              getEnv("SERVER_PORT", "8080"),
-		APIKeys:           strings.Split(keys, ","),
+		Port:               getEnv("SERVER_PORT", "8080"),
+		AdminToken:         adminToken,
 		RateLimitPerMinute: getEnvInt("RATE_LIMIT_PER_MINUTE", 60),
-		CacheTTL:          time.Duration(getEnvInt("CACHE_TTL_SECONDS", 300)) * time.Second,
-		CacheMaxSize:      getEnvInt("CACHE_MAX_SIZE", 1000),
-		HTTPTimeout:       time.Duration(getEnvInt("HTTP_TIMEOUT_SECONDS", 30)) * time.Second,
+		CacheTTL:           time.Duration(getEnvInt("CACHE_TTL_SECONDS", 300)) * time.Second,
+		CacheMaxSize:       getEnvInt("CACHE_MAX_SIZE", 1000),
+		HTTPTimeout:        time.Duration(getEnvInt("HTTP_TIMEOUT_SECONDS", 30)) * time.Second,
+		DBPath:             getEnv("DB_PATH", "medium-api.db"),
 	}
 }
 
